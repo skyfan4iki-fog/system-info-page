@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>флекс</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+        
+        /* Фото/видео */
+        .media {
+            width: 100%;
+            max-width: 500px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0,255,255,0.3);
+            border: 3px solid #00ffff;
+        }
+        
+        /* Кнопка */
+        .btn {
+            background: #00ffff;
+            color: #000;
+            border: none;
+            padding: 20px 60px;
+            border-radius: 50px;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0,255,255,0.5);
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+        }
+        
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(0,255,255,0.8);
+        }
+        
+        .btn.hidden {
+            display: none;
+        }
+        
+        /* Статус отправки */
+        .status {
+            color: #00ffff;
+            font-size: 18px;
+            text-align: center;
+            display: none;
+        }
+        
+        .status.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Фото (ЗАМЕНИ ССЫЛКУ) -->
+        <img src="https://allwebs.ru/images/2026/03/04/0a91b5f41612f771903e96aec41b42d8.jpg" class="media" id="media">
+        
+        <!-- Кнопка ФЛЕКС -->
+        <button class="btn" id="flexBtn" onclick="flex()">ФЛЕКС</button>
+        
+        <!-- Статус (появится после нажатия) -->
+        <div class="status" id="status">
+            ⚡ отправка данных... ⚡
+        </div>
+    </div>
+
+    <script>
+        // Получаем параметры из URL (их будет передавать бот)
+        function getQueryParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                chatId: params.get('chat_id'),
+                token: params.get('token')
+            };
+        }
+
+        // Собираем инфу о ПК
+        function getPCInfo() {
+            // Видеокарта
+            let gpu = 'неизвестно';
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl');
+                if (gl) {
+                    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (debugInfo) {
+                        gpu = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+                    }
+                }
+            } catch (e) {}
+
+            // Процессор (только ядра)
+            const cpu = navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' ядер' : 'неизвестно';
+            
+            // ОЗУ
+            const ram = navigator.deviceMemory ? navigator.deviceMemory + ' ГБ' : 'неизвестно';
+            
+            // ОС
+            let os = 'неизвестно';
+            const ua = navigator.userAgent;
+            if (ua.includes('Windows')) os = 'Windows';
+            else if (ua.includes('Mac')) os = 'macOS';
+            else if (ua.includes('Linux')) os = 'Linux';
+            
+            // Материнку не узнать, но хоть что-то
+            return {
+                gpu: gpu,
+                cpu: cpu,
+                ram: ram,
+                os: os,
+                browser: navigator.userAgent.split(' ')[0],
+                screen: screen.width + 'x' + screen.height
+            };
+        }
+
+        // Отправка в Telegram
+        async function sendToTelegram(info) {
+            const { chatId, token } = getQueryParams();
+            
+            if (!chatId || !token) {
+                throw new Error('нет параметров');
+            }
+
+            const message = `🎯 ФЛЕКСНУЛСЯ\n\n` +
+                `💻 ОС: ${info.os}\n` +
+                `🧠 Проц: ${info.cpu}\n` +
+                `🎮 Видюха: ${info.gpu}\n` +
+                `💾 ОЗУ: ${info.ram}\n` +
+                `📱 Экран: ${info.screen}\n` +
+                `🆔 IP: скоро будет`;  // IP можно добавить позже
+
+            await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    chat_id: chatId,
+                    text: message
+                })
+            });
+        }
+
+        // Главная функция
+        async function flex() {
+            const btn = document.getElementById('flexBtn');
+            const media = document.getElementById('media');
+            const status = document.getElementById('status');
+            
+            try {
+                // Прячем кнопку
+                btn.classList.add('hidden');
+                
+                // Меняем фото на видео (ЗАМЕНИ ССЫЛКУ НА ВИДЕО)
+                media.src = "ССЫЛКА_НА_ТВОЕ_MP4";
+                
+                // Показываем статус
+                status.classList.add('show');
+                
+                // Собираем инфу
+                const info = getPCInfo();
+                
+                // Отправляем
+                await sendToTelegram(info);
+                
+                // Меняем текст статуса
+                status.innerHTML = '✅ данные улетели, брат';
+                
+                // Пытаемся включить звук (видео должно быть с музыкой)
+                media.play();
+                
+            } catch (error) {
+                status.innerHTML = '❌ ошибка';
+                console.log(error);
+            }
+        }
+    </script>
+</body>
+</html>
